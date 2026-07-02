@@ -85,8 +85,6 @@ tasks.withType<Test> {
     useJUnitPlatform()
 }
 
-var generateDataNeedsClientDir = "${project.layout.buildDirectory.asFile.get()}/generated/data-needs-api"
-
 node {
     version.set("22.19.0")
     pnpmVersion.set("10.15.0")
@@ -135,6 +133,5 @@ tasks.named("processResources") {
 }
 
 tasks.named("compileJava").configure {
-    dependsOn(":generateDataNeedsClient")
     dependsOn(":pnpmBuild")
 }
