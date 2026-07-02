@@ -2,7 +2,8 @@ name: eddie-example-app
 services:
   app:
     build: ../
-  db:
+
+  eadb:
     image: timescale/timescaledb:latest-pg17
     environment:
       POSTGRES_USER: ${POSTGRES_USERNAME}
@@ -14,7 +15,52 @@ services:
     env_file:
       - .env
     ports:
-      - "5432:5432"
+      - "5555:5432"
+    networks:
+      - eddie
+
+  backend:
+    image: ghcr.io/eddie-energy/example-app:latest
+    environment:
+      POSTGRES_USER: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: example-app
+      KAFKA_GROUP_ID: benji
+      KAFKA_BOOTSTRAP_SERVER: kafka:9092
+      KAFKA_USERNAME: 
+      KAFKA_PASSWORD: 
+      MQTT_SERVER_URI: tcp://emqx:1883
+      MQTT_CLIENT_ID: benji
+      MQTT_CLIENT_GROUP: benji
+      MQTT_USERNAME: example_app
+      MQTT_PASSWORD: example_app
+      EXAMPLE_APP_CORS_ALLOWED_ORIGINS: '*'
+      POSTGRES_URL: jdbc:postgresql://eadb:5432/example-app
+      SPRING_KAFKA_CONSUMER_SSL_TRUST_STORE_LOCATION: "file:/certs/client.truststore.jks"
+      SPRING_KAFKA_CONSUMER_SSL_TRUST_STORE_PASSWORD: eddie2024
+      EXAMPLE_APP_BACKEND_BASE_URL: "http://localhost:8888"
+      EXAMPLE_APP_EDDIE_ID: eddie
+      EDDIE_PUBLIC_URL: http://localhost:8080
+      EDDIE_HISTORIC_DATANEED_ID: 9bd0668f-cc19-40a8-99db-dc2cb2802b17
+      EDDIE_REALTIME_DATANEED_ID: 5dc71d7e-e8cd-4403-a3a8-d3c095c97a84
+      SPRING_KAFKA_PROPERTIES_SECURITY_PROTOCOL: PLAINTEXT
+      SPRING_KAFKA_CONSUMER_PROPERTIES_SECURITY_PROTOCOL: PLAINTEXT
+      SPRING_KAFKA_CONSUMER_PROPERTIES_SASL_MECHANISM: ""
+      SPRING_KAFKA_CONSUMER_PROPERTIES_SASL_JAAS_CONFIG: ""
+    env_file:
+      - .env 
+    ports:
+      - "8888:8080"
+    depends_on:
+      - eadb
+    networks:
+      - eddie
+    volumes:
+      - /home/benji/Downloads/root-ca-truststore.jks:/certs/client.truststore.jks
 
 volumes:
   db_data:
+
+networks:
+  eddie:
+    external: true
