@@ -86,7 +86,7 @@ public class PermissionService {
         var eddiePermissionId = messageDocumentHeaderMetaInformation.getPermissionid();
         var eddieDataNeedId = messageDocumentHeaderMetaInformation.getDataNeedid();
 
-        var permissionType = dataNeedsService.getPermissionTypeByDataNeedId(eddieDataNeedId);
+        var permissionType = dataNeedsService.getPermissionTypeByDataNeedId(messageDocumentHeaderMetaInformation);
         if (permissionType == PermissionType.OTHER) {
             log.warn("Data Need for permission is not of type ValidatedHistoricalDataDateNeed or AiidaDataNeed! Permission is ignored!");
             return;

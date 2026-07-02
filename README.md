@@ -24,6 +24,7 @@ KEYCLOAK_URL=https://eddie-demo.projekte.fh-hagenberg.at/iam/
 KEYCLOAK_REALM=EDDIE
 KEYCLOAK_CLIENT=example-app-client
 
+EDDIE_KAFKA_ID=eddie
 EDDIE_PUBLIC_URL=https://eddie-demo.projekte.fh-hagenberg.at/hardening/eddie
 EDDIE_HISTORIC_DATANEED_ID=9bd0668f-cc19-40a8-99db-dc2cb2802b17
 EDDIE_REALTIME_DATANEED_ID=5dc71d7e-e8cd-4403-a3a8-d3c095c97a84
@@ -52,6 +53,10 @@ backend:
     SPRING_KAFKA_CONSUMER_SSL_TRUST_STORE_LOCATION: "file:/certs/client.truststore.jks"
     SPRING_KAFKA_CONSUMER_SSL_TRUST_STORE_PASSWORD: truststore-password
     EXAMPLE_APP_BACKEND_BASE_URL: "http://localhost:8080"
+    EDDIE_KAFKA_ID: eddie
+    EDDIE_PUBLIC_URL: https://eddie-demo.projekte.fh-hagenberg.at/hardening/eddie
+    EDDIE_HISTORIC_DATANEED_ID: 9bd0668f-cc19-40a8-99db-dc2cb2802b17
+    EDDIE_REALTIME_DATANEED_ID: 5dc71d7e-e8cd-4403-a3a8-d3c095c97a84
   env_file:
     - .env 
   ports:

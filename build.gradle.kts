@@ -85,39 +85,6 @@ tasks.withType<Test> {
     useJUnitPlatform()
 }
 
-var generateDataNeedsClientDir = "${project.layout.buildDirectory.asFile.get()}/generated/data-needs-api"
-
-sourceSets {
-    main {
-        java {
-            srcDir("$generateDataNeedsClientDir/src/main/java")
-        }
-    }
-}
-
-
-tasks.register<GenerateTask>("generateDataNeedsClient") {
-    generatorName = "spring"
-    inputSpec = "$projectDir/api-spec/eddie-data-needs-api.yml"
-    outputDir = generateDataNeedsClientDir
-    apiPackage = "energy.eddie.data-needs.generated.api"
-    modelPackage = "energy.eddie.data-needs.generated.model"
-    artifacts {
-        id = "data-needs-client"
-        groupId = "energy.eddie.data-needs.generated"
-    }
-    additionalProperties.set(
-        mapOf(
-            "useTags" to "true",
-            "useJakartaEe" to "true",
-            "library" to "spring-cloud",
-            "useFeignClientContextId" to "true",
-            "feignClientConfig" to "false"
-        )
-    )
-}
-
-
 node {
     version.set("22.19.0")
     pnpmVersion.set("10.15.0")
@@ -166,6 +133,5 @@ tasks.named("processResources") {
 }
 
 tasks.named("compileJava").configure {
-    dependsOn(":generateDataNeedsClient")
     dependsOn(":pnpmBuild")
 }

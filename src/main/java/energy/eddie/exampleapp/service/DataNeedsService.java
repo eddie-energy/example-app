@@ -1,7 +1,6 @@
 package energy.eddie.exampleapp.service;
 
-import energy.eddie.data_needs.generated.api.DataNeedsApiClient;
-import energy.eddie.exampleapp.exception.FailedToFetchDataNeedException;
+import energy.eddie.cim.v0_82.pmd.MessageDocumentHeaderMetaInformationComplexType;
 import energy.eddie.exampleapp.model.db.PermissionType;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -9,22 +8,10 @@ import org.springframework.stereotype.Service;
 @Service
 @AllArgsConstructor
 public class DataNeedsService {
-    private final DataNeedsApiClient dataNeedsApiClient;
-
-    public PermissionType getPermissionTypeByDataNeedId(String eddieDataNeedId) {
-        var response = dataNeedsApiClient.getDataNeed(eddieDataNeedId);
-        if (response.getStatusCode().is2xxSuccessful()) {
-            var dataNeed = response.getBody();
-
-            if (dataNeed != null && dataNeed.getType() != null && dataNeed.getType().equals("validated")) {
-                return PermissionType.VALIDATED_HISTORICAL_DATA;
-            } else if (dataNeed != null && dataNeed.getType() != null && (dataNeed.getType().equals("aiida") || dataNeed.getType().equals("outbound-aiida"))) {
-                return PermissionType.REAL_TIME_DATA;
-            } else {
-                return PermissionType.OTHER;
-            }
-        } else {
-            throw new FailedToFetchDataNeedException();
-        }
+    public PermissionType getPermissionTypeByDataNeedId(MessageDocumentHeaderMetaInformationComplexType messageDocumentHeaderMetaInformation) {
+        if (messageDocumentHeaderMetaInformation.getMessageDocumentHeaderRegion().getConnector().toLowerCase().equals("aiida")) {
+            return PermissionType.REAL_TIME_DATA;
+        } 
+        return PermissionType.VALIDATED_HISTORICAL_DATA;
     }
 }
