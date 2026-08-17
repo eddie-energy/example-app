@@ -19,49 +19,41 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:https://eddie-demo.projekte.fh-hagenberg.at/iam/realms/EDDIE}
-          jwk-set-uri: ${KEYCLOAK_JWK_URI:https://eddie-demo.projekte.fh-hagenberg.at/iam/realms/EDDIE/protocol/openid-connect/certs}
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8888/realms/EDDIE}
+          jwk-set-uri: ${KEYCLOAK_JWK_URI:http://localhost:8888/realms/EDDIE/protocol/openid-connect/certs}
 
   flyway:
     schemas: example-app
 
   kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVER:eddie-demo.projekte.fh-hagenberg.at:5005}
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVER:localhost:9094}
     consumer:
       group-id: ${KAFKA_GROUP_ID:kafka-client-group}
       client-id: ${KAFKA_CLIENT_ID:kafka-client-group}
-      properties:
-        sasl:
-          mechanism: SCRAM-SHA-512
-          jaas.config: org.apache.kafka.common.security.scram.ScramLoginModule required username='${KAFKA_USERNAME}' password='${KAFKA_PASSWORD}';
-      ssl:
-        trust-store-location: classpath:${TRUST_STORE_LOCATION:certs/kafka/client.truststore.jks}
-        trust-store-password: ${TRUST_STORE_PASSWORD:REPLACE_ME}
-
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
 
     security:
-      protocol: SASL_SSL
+      protocol: ${KAFKA_SECURITY_PROTOCOL:PLAINTEXT}
 
 example-app:
   eddie:
     id: ${EDDIE_KAFKA_ID:eddie}
-    public-url: ${EDDIE_PUBLIC_URL:https://eddie-demo.projekte.fh-hagenberg.at/hardening/eddie}
+    public-url: ${EDDIE_PUBLIC_URL:http://localhost:8080}
     historic-dataneed-id: ${EDDIE_HISTORIC_DATANEED_ID:9bd0668f-cc19-40a8-99db-dc2cb2802b17}
     realtime-dataneed-id: ${EDDIE_REALTIME_DATANEED_ID:5dc71d7e-e8cd-4403-a3a8-d3c095c97a84}
   kafka:
-    message-format: xml
+    message-format: ${KAFKA_MESSAGE_FORMAT:json}
     permission-cim-version: cim_0_82
     validated-historical-data-cim-version: cim_0_82
   mqtt:
-    server-uri: ${MQTT_SERVER_URI:tcp://eddie-demo.projekte.fh-hagenberg.at:5105}
+    server-uri: ${MQTT_SERVER_URI:tcp://localhost:1883}
     client-id: ${MQTT_CLIENT_ID:example-app-mqtt-client}
-    username: ${MQTT_USERNAME}
-    password: ${MQTT_PASSWORD}
+    username: ${MQTT_USERNAME:eddie}
+    password: ${MQTT_PASSWORD:}
     rtd-topic: ${MQTT_RTD_TOPIC:aiida/v1/+/data/outbound/+}
   keycloak:
-    url: ${KEYCLOAK_URL:https://eddie-demo.projekte.fh-hagenberg.at/iam/}
+    url: ${KEYCLOAK_URL:http://localhost:8888}
     realm: ${KEYCLOAK_REALM:EDDIE}
     client: ${KEYCLOAK_CLIENT:example-app-client}
 

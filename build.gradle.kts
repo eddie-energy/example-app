@@ -1,4 +1,3 @@
-import org.openapitools.generator.gradle.plugin.tasks.GenerateTask
 import com.github.gradle.node.pnpm.task.PnpmInstallTask
 import com.github.gradle.node.pnpm.task.PnpmTask
 
@@ -111,9 +110,11 @@ tasks.register<PnpmTask>("pnpmBuild") {
     outputs.file("src/main/resources/templates/index.html")
 
     doLast {
+        delete("src/main/resources/public", "src/main/resources/templates/index.html")
         copy {
             from("ui/dist")
             into("src/main/resources/public")
+            exclude("index.html")
         }
         copy {
             from("ui/dist/index.html")

@@ -1,0 +1,15 @@
+.git
+.gradle
+.idea
+build
+ui/node_modules
+ui/dist
+src/main/resources/public
+src/main/resources/templates/index.html
+docker/.env
+docker/.env.eddie-local
+docker/.env.remote
+ui/.env
+**/.env.local
+src/main/resources/application-local.yml
+src/main/resources/certs

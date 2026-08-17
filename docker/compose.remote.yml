@@ -1,0 +1,7 @@
+name: eddie-example-app
+
+include:
+  - path:
+      - docker-compose.yml
+      - docker-compose.remote.yml
+    env_file: .env.remote
