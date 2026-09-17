@@ -1,83 +1,123 @@
 # Example App
-Repository for the EDDIE Example App
 
-## Setup
+Repository for the EDDIE Example App.
 
-### Backend Environments
+## Docker profiles
 
-The example app needs some configuration to work properly. This is best done inside the [.env](./docker/.env) file:
+Run Compose commands from this repository's `docker` directory. Choose one environment:
+
+| Command | EDDIE connection | Backend image |
+|---|---|---|
+| `docker compose --profile local up -d` | Already-running local EDDIE | Published image |
+| `docker compose --profile local up -d --build` | Already-running local EDDIE | Built from this checkout |
+| `docker compose --profile remote up -d` | Remote EDDIE deployment | Published image |
+| `docker compose --profile remote up -d --build` | Remote EDDIE deployment | Built from this checkout |
+
+Each profile starts only its example-app backend and database. EDDIE is managed separately.
+
+Before the first run, create both environment files from their templates if they do not
+already exist:
+
+```shell
+cd docker
+cp .env.eddie-local.example .env.eddie-local
+cp .env.remote.example .env.remote
+```
+
+## Run against a local EDDIE instance
+
+Start EDDIE separately from `eddie/env`, with its `auth` profile so Keycloak is available:
+
+```shell
+docker compose --profile auth up -d
+```
+
+Before starting the example app, in this repository's `docker` directory:
+
+1. Copy `.env.eddie-local.example` to `.env.eddie-local` if it does not already exist.
+2. Set `MQTT_PASSWORD` to EDDIE's `REGION_CONNECTOR_AIIDA_MQTT_PASSWORD` as before.
+
+Then start the example app:
+
+```shell
+docker compose --profile local up -d
+```
+
+The `local` profile starts only the example app and its timescaleDB database, using the
+fixed example-app image. Set `BACKEND_IMAGE` to use another published version. To build the backend from this checkout instead:
+
+```shell
+docker compose --profile local up -d --build
+```
+
+The entry point loads the existing `.env.eddie-local` settings for custom ports,
+credentials, `BACKEND_IMAGE`, and `EDDIE_DOCKER_NETWORK`.
+
+The backend joins EDDIE's existing external network (`eddie-test_default` by default) and uses:
+
+- Kafka at `kafka:9092` with `PLAINTEXT` and JSON messages.
+- MQTT at `eddie-emqx:1883`.
+- Keycloak JWKs at `keycloak:8080`; browser redirects use `http://localhost:8888`.
+- Its database at `example-app-db:5432` on the example-app network.
+
+The browser endpoints are EDDIE on port `8080`, the example app on `8082`, and Keycloak on
+`8888`. Fresh Keycloak installations import the public `example-app-client` into the separate `EXAMPLE_APP` realm automatically.
+Stop the example app and its database with `docker compose --profile local down`.
+EDDIE is managed separately.
+
+## Optional: Run with local AIIDA
+
+When running AIIDA locally as well, configure `eddie/aiida/docker/.env` with:
 
 ```dotenv
-POSTGRES_USERNAME=user
-POSTGRES_PASSWORD=user
-
-KAFKA_GROUP_ID=kafka-client-group
-KAFKA_PASSWORD=my-kafka-password
-KAFKA_USERNAME=my-kafka-user
-MQTT_CLIENT_ID=mqtt-client-id
-MQTT_PASSWORD=my-mqtt-password
-MQTT_USERNAME=my-mqtt-user
-
-BACKEND_BASE_URL=http://localhost:8080
-
-KEYCLOAK_URL=https://eddie-demo.projekte.fh-hagenberg.at/iam/
-KEYCLOAK_REALM=EDDIE
-KEYCLOAK_CLIENT=example-app-client
-
-EDDIE_KAFKA_ID=eddie
-EDDIE_PUBLIC_URL=https://eddie-demo.projekte.fh-hagenberg.at/hardening/eddie
-EDDIE_HISTORIC_DATANEED_ID=9bd0668f-cc19-40a8-99db-dc2cb2802b17
-EDDIE_REALTIME_DATANEED_ID=5dc71d7e-e8cd-4403-a3a8-d3c095c97a84
-
-TRUST_STORE_LOCATION=certs/kafka/client.truststore.jks
-TRUST_STORE_PASSWORD=REPLACE_ME
+KEYCLOAK_EXTERNAL_HOST=http://localhost:8889
+AIIDA_HANDSHAKE_LOCALHOST_REPLACEMENT=eddie
 ```
 
-You may also run a local image of the example app. To do this, a few more properties need to be set inside the [docker-compose](./docker/docker-compose.yml) - an example configuration could look something like this:
+The AIIDA service must join the external `eddie-test_default` network. This lets AIIDA resolve `eddie` for the HTTP handshake and `eddie-emqx` for the MQTT URI returned by EDDIE. AIIDA Keycloak uses port `8889`, while EDDIE Keycloak uses `8888`; `docker compose --profile auth` in `eddie/env` starts EDDIE's Keycloak.
 
-```yaml
-backend:
-  image: ghcr.io/eddie-energy/example-app:latest
-  environment:
-    POSTGRES_USER: admin
-    POSTGRES_PASSWORD: admin
-    POSTGRES_DB: example-app
-    KAFKA_GROUP_ID: kafka-client-group-floauzi
-    KAFKA_PASSWORD: my-kafka-password
-    KAFKA_USERNAME: kafka-username
-    MQTT_CLIENT_ID: example-app-client-auzi
-    MQTT_PASSWORD: mqtt-password
-    MQTT_USERNAME: mqtt-username
-    EXAMPLE_APP_CORS_ALLOWED_ORIGINS: '*'
-    POSTGRES_URL: jdbc:postgresql://db:5432/example-app
-    SPRING_KAFKA_CONSUMER_SSL_TRUST_STORE_LOCATION: "file:/certs/client.truststore.jks"
-    SPRING_KAFKA_CONSUMER_SSL_TRUST_STORE_PASSWORD: truststore-password
-    EXAMPLE_APP_BACKEND_BASE_URL: "http://localhost:8080"
-    EDDIE_KAFKA_ID: eddie
-    EDDIE_PUBLIC_URL: https://eddie-demo.projekte.fh-hagenberg.at/hardening/eddie
-    EDDIE_HISTORIC_DATANEED_ID: 9bd0668f-cc19-40a8-99db-dc2cb2802b17
-    EDDIE_REALTIME_DATANEED_ID: 5dc71d7e-e8cd-4403-a3a8-d3c095c97a84
-  env_file:
-    - .env 
-  ports:
-    - "8080:8080"
-  depends_on:
-    - db
-  volumes:
-    - C:/path/to/truststore/kafka/jka:/certs
+Recommended startup order:
+
+```shell
+cd eddie\env
+docker compose --profile auth up -d
+
+cd ..\aiida\docker
+docker compose up -d
+
+cd ..\..\..\example-app\docker
+docker compose --profile local up -d
 ```
 
-For convenient local development, you might consider putting following snippet into an application-local.yml file:
+### Version compatibility
 
-```yaml
-example-app:
-  cors: # für local dev
-    allowed-origins: '*'
+Local EDDIE and AIIDA must use compatible versions, preferably from the same repository checkout. Incompatible versions may expect different MQTT handshake fields causing permission acceptance issues.
+
+## Run against a remote EDDIE deployment
+
+Remote Kafka TLS/SASL settings are isolated in the Spring `remote` profile and the remote Compose configuration. Create a private environment file first:
+
+```shell
+cd docker
+cp .env.remote.example .env.remote
 ```
 
-### Database
+Fill in the deployment endpoints, credentials, data-need IDs, and truststore path.
 
-Use the database configured in the [docker-compose](./docker/docker-compose.yml):
-- inside a terminal, navigate to the docker folder
-- run ``docker compose up -d``
+### Configure MQTT
 
+The example app currently uses EDDIE's existing `eddie` MQTT bootstrap superuser, which can subscribe to the real-time-data topic `aiida/v1/+/data/outbound/+`. No additional MQTT database user or ACL is required.
+
+`MQTT_USERNAME` defaults to `eddie`. Set `MQTT_PASSWORD` in `docker/.env.remote` to the remote EDDIE deployment's `REGION_CONNECTOR_AIIDA_MQTT_PASSWORD`, and set `MQTT_SERVER_URI` to its externally reachable MQTT endpoint. This gives the example app unrestricted MQTT access; use a dedicated restricted account instead before exposing these credentials more broadly.
+
+Then start the remote profile:
+
+```shell
+docker compose --profile remote up -d
+```
+
+## Run the backend directly
+
+The default Spring configuration targets local host ports: Kafka at `localhost:9094`, MQTT at `localhost:1883`, EDDIE at `localhost:8080`, and Keycloak at `localhost:8888`.
+
+For Vite development, copy [ui/.env.example](./ui/.env.example) to `ui/.env`. For the packaged application, browser-facing values are injected by Spring and Thymeleaf at runtime; the Docker image does not rely on Vite values put into the frontend bundle.

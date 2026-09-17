@@ -45,6 +45,9 @@ build
 
 .env
 /ui/.env
+/docker/.env.eddie-local
+/docker/.env.remote
+/src/main/resources/certs/
 .gradle
 
 application-local.properties

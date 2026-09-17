@@ -1,20 +1,9 @@
 name: eddie-example-app
-services:
-  app:
-    build: ../
-  db:
-    image: timescale/timescaledb:latest-pg17
-    environment:
-      POSTGRES_USER: ${POSTGRES_USERNAME}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: example-app
-    volumes:
-      - db_data:/var/lib/postgresql/data
-    restart: always
-    env_file:
-      - .env
-    ports:
-      - "5432:5432"
 
-volumes:
-  db_data:
+# Each include keeps interpolation scoped to its existing environment file.
+# Profiles select services; no Compose override files are merged.
+include:
+  - path: compose.local.yml
+    env_file: .env.eddie-local
+  - path: compose.remote.yml
+    env_file: .env.remote

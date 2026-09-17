@@ -1,0 +1,20 @@
+spring:
+  config:
+    activate:
+      on-profile: remote
+
+  kafka:
+    consumer:
+      properties:
+        sasl:
+          mechanism: SCRAM-SHA-512
+          jaas.config: org.apache.kafka.common.security.scram.ScramLoginModule required username='${KAFKA_USERNAME}' password='${KAFKA_PASSWORD}';
+      ssl:
+        trust-store-location: ${TRUST_STORE_LOCATION:classpath:certs/kafka/client.truststore.jks}
+        trust-store-password: ${TRUST_STORE_PASSWORD}
+    security:
+      protocol: SASL_SSL
+
+example-app:
+  kafka:
+    message-format: ${KAFKA_MESSAGE_FORMAT:xml}

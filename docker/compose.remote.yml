@@ -1,0 +1,75 @@
+x-remote-environment: &remote-environment
+  SPRING_PROFILES_ACTIVE: remote
+  KAFKA_BOOTSTRAP_SERVER: ${KAFKA_BOOTSTRAP_SERVER}
+  KAFKA_GROUP_ID: ${KAFKA_GROUP_ID:-example-app}
+  KAFKA_CLIENT_ID: ${KAFKA_CLIENT_ID:-example-app}
+  KAFKA_USERNAME: ${KAFKA_USERNAME}
+  KAFKA_PASSWORD: ${KAFKA_PASSWORD}
+  KAFKA_MESSAGE_FORMAT: ${KAFKA_MESSAGE_FORMAT:-xml}
+  TRUST_STORE_LOCATION: ${TRUST_STORE_LOCATION:-file:/certs/client.truststore.jks}
+  TRUST_STORE_PASSWORD: ${TRUST_STORE_PASSWORD}
+
+  MQTT_SERVER_URI: ${MQTT_SERVER_URI}
+  MQTT_CLIENT_ID: ${MQTT_CLIENT_ID:-example-app-client}
+  MQTT_USERNAME: ${MQTT_USERNAME:-eddie}
+  MQTT_PASSWORD: ${MQTT_PASSWORD}
+
+  EDDIE_PUBLIC_URL: ${EDDIE_PUBLIC_URL}
+  EDDIE_HISTORIC_DATANEED_ID: ${EDDIE_HISTORIC_DATANEED_ID}
+  EDDIE_REALTIME_DATANEED_ID: ${EDDIE_REALTIME_DATANEED_ID}
+
+  KEYCLOAK_URL: ${KEYCLOAK_URL}
+  KEYCLOAK_REALM: ${KEYCLOAK_REALM:-EDDIE}
+  KEYCLOAK_CLIENT: ${KEYCLOAK_CLIENT:-example-app-client}
+  KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI}
+  KEYCLOAK_JWK_URI: ${KEYCLOAK_JWK_URI}
+
+services:
+  example-app-db-remote:
+    image: timescale/timescaledb:latest-pg17
+    profiles:
+      - remote
+    environment:
+      POSTGRES_USER: ${POSTGRES_USERNAME:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-admin}
+      POSTGRES_DB: example-app
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      default:
+        aliases:
+          - example-app-db
+    restart: always
+    ports:
+      - "${POSTGRES_PORT:-5434}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USERNAME:-admin} -d example-app"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  example-app-remote:
+    profiles:
+      - remote
+    image: ${BACKEND_IMAGE:-ghcr.io/eddie-energy/example-app:latest}
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    environment:
+      <<: *remote-environment
+      POSTGRES_USER: ${POSTGRES_USERNAME:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-admin}
+      POSTGRES_DB: example-app
+      POSTGRES_URL: jdbc:postgresql://example-app-db:5432/example-app
+      BACKEND_BASE_URL: ${BACKEND_BASE_URL:-http://localhost:8082}
+      EXAMPLE_APP_CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-*}
+    ports:
+      - "${BACKEND_PORT:-8082}:8080"
+    volumes:
+      - ${TRUST_STORE_HOST_PATH:-../src/main/resources/certs/kafka}:/certs:ro
+    depends_on:
+      example-app-db-remote:
+        condition: service_healthy
+
+volumes:
+  db_data:
